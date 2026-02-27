@@ -42,6 +42,59 @@ def check_account_exists(account):
         return row is None  
 
         return cursor.fetchone() is None
+class User:
+
+    def __init__(self, id, name, account, curp, password):
+        self.id = id
+        self.name = name
+        self.account = account
+        self.curp = curp
+        self.password = password
+
+    @staticmethod
+    def insert(name, account, curp, password):
+        connection = get_connection()
+        cursor = connection.cursor()
+
+        sql = """
+        INSERT INTO user (name, account, curp, password)
+        VALUES (%s, %s, %s, %s)
+        """
+
+        cursor.execute(sql, (
+            name,
+            account,
+            curp,
+            encrypt(password)
+        ))
+
+        connection.commit()
+        cursor.close()
+        connection.close()
+
+    @staticmethod
+    def get_user_by_account(account):
+        connection = get_connection()
+        cursor = connection.cursor(dictionary=True)
+
+        sql = "SELECT * FROM user WHERE account = %s"
+        cursor.execute(sql, (account,))
+        row = cursor.fetchone()
+
+        cursor.close()
+        connection.close()
+
+        if row:
+            return User(
+                row["id"],
+                row["name"],
+                row["account"],
+                row["curp"],
+                row["password"]
+            )
+        return None
+
+
 class Tarjeta:
 
     def __init__(self, numero_tarjeta, vencimiento, banco, id_usuario):
@@ -55,13 +108,13 @@ class Tarjeta:
         cursor = connection.cursor()
 
         sql = """
-        INSERT INTO tarjeta 
+        INSERT INTO tarjeta
         (numero_tarjeta, vencimiento, banco, id_usuario)
         VALUES (%s, %s, %s, %s)
         """
 
         cursor.execute(sql, (
-            self.numero_tarjeta,
+            encrypt(self.numero_tarjeta),
             self.vencimiento,
             self.banco,
             self.id_usuario
@@ -71,6 +124,28 @@ class Tarjeta:
         cursor.close()
         connection.close()
 
+
+def get_tarjetas_by_user(id_usuario):
+    connection = get_connection()
+    cursor = connection.cursor(dictionary=True)
+
+    sql = "SELECT * FROM tarjeta WHERE id_usuario = %s"
+    cursor.execute(sql, (id_usuario,))
+    rows = cursor.fetchall()
+
+    tarjetas = []
+
+    for row in rows:
+        tarjetas.append({
+            "numero": decrypt(row["numero_tarjeta"]),
+            "vencimiento": row["vencimiento"],
+            "banco": row["banco"]
+        })
+
+    cursor.close()
+    connection.close()
+
+    return tarjetas
 class User:
 
     def __init__(self, id: int, name: str, curp: str, account: str, password: str):

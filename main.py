@@ -9,59 +9,69 @@ def registrar_user():
     curp = input("CURP: ")
     password = getpass("Contraseña: ")
 
-    User.insert(name, curp, account, password)
-    print("Usuario registrado")
-
-
-def view_user():
-    users = get_user()
-
-    for user in users:
-        print(f"ID: {user.id} | Nombre: {user.name} | Cuenta: {user.account}")
-
-
-def registrar_tarjeta(user):
-    numero = input("Número de tarjeta: ")
-    vencimiento = input("Vencimiento (MM/AA): ")
-    banco = input("Banco: ")
-
-    tarjeta = Tarjeta(
-        numero,
-        vencimiento,
-        banco,
-        user.id
-    )
-
-    tarjeta.insert()
-    print("Tarjeta registrada correctamente")
+    User.insert(name, account, curp, password)
+    print("Usuario registrado correctamente")
 
 
 def login():
     account = input("Cuenta: ")
     password = getpass("Contraseña: ")
 
-    user = get_user_by_account(account)
+    user = User.get_user_by_account(account)
 
-    if user and user.password == password:
+    if user and decrypt(user.password) == password:
+        print("Login exitoso")
         return user
     else:
+        print("Credenciales incorrectas")
         return None
 
 
-if __name__ == "__main__":
-    print("Inicio sesión")
+def registrar_tarjeta(user):
+    numero = input("Número de tarjeta: ")
+    vencimiento = input("Fecha vencimiento (MM/AA): ")
+    banco = input("Banco: ")
 
-    user = login() 
+    tarjeta = Tarjeta(numero, vencimiento, banco, user.id)
+    tarjeta.insert()
 
-    if user:
-        print("1.- Registrar tarjeta")
-        print("2.- Consultar usuarios")
+    print("Tarjeta registrada correctamente")
 
-        option = int(input("Seleccione opción: "))
 
-        if option == 1:
-            registrar_tarjeta(user)
-        elif option == 2:
-            view_user()
+def consultar_tarjetas(user):
+    tarjetas = get_tarjetas_by_user(user.id)
+
+    if not tarjetas:
+        print("No tienes tarjetas registradas")
     else:
-        print("Credenciales incorrectas")
+        for t in tarjetas:
+            print("---------------")
+            print("Banco:", t["banco"])
+            print("Número:", t["numero"])
+            print("Vencimiento:", t["vencimiento"])
+
+
+if __name__ == "__main__":
+
+    print("1.- Registrar usuario")
+    print("2.- Iniciar sesión")
+
+    opcion = int(input("Seleccione opción: "))
+
+    if opcion == 1:
+        registrar_user()
+
+    elif opcion == 2:
+        user = login()
+
+        if user:
+            print("1.- Registrar tarjeta")
+            print("2.- Consultar tarjetas")
+
+            opcion2 = int(input("Seleccione opción: "))
+
+            if opcion2 == 1:
+                registrar_tarjeta(user)
+
+            elif opcion2 == 2:
+                consultar_tarjetas(user)
